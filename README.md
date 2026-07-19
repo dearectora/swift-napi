@@ -80,6 +80,47 @@ Supported parameter and return types:
 - `UInt32`
 - `Double`, `Float`
 - `Void` as a return type
+- custom `Codable` structures
+
+### Structures
+
+A structure used by a Node function must conform to `Codable`. Its stored
+properties may use the basic types above or other `Codable` structures:
+
+```swift
+public struct Person: Codable {
+    public let name: String
+    public let age: Int
+}
+
+@NodeFunction
+public func celebrate(person: Person) -> Person {
+    Person(name: person.name, age: person.age + 1)
+}
+```
+
+JavaScript passes and receives a regular object:
+
+```typescript
+const result = celebrate({ name: "Ada", age: 36 });
+console.log(result); // { name: "Ada", age: 37 }
+```
+
+SwiftNAPI converts structures through their `Codable` representation. The
+generated `index.ts` includes an exported interface for every structure
+reachable from an exported function, including nested structures:
+
+```typescript
+export interface Person {
+    name: string;
+    age: number;
+}
+```
+
+Property names and values use the default `JSONEncoder` and `JSONDecoder`
+behavior. Computed and static properties are not part of the generated
+interface. Custom `CodingKeys` are not currently reflected in TypeScript, so
+exported structures should keep their default property names.
 
 ## Build a `.node` addon
 

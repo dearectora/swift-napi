@@ -26,17 +26,63 @@ struct NodeTypeRegistry: NodeTypeResolving {
     }
 
     func argumentDecoder(for swiftName: String) throws -> any NodeArgumentDecoding {
-        guard let decoder = argumentDecoders.first(where: { $0.swiftNames.contains(swiftName) }) else {
+        if let decoder = argumentDecoders.first(where: { $0.swiftNames.contains(swiftName) }) {
+            return decoder
+        }
+        guard CodableNodeValueCodec.supports(swiftName) else {
             throw NodeFunctionError.unsupportedArgumentType(swiftName)
         }
-        return decoder
+        return CodableNodeValueCodec(swiftName: swiftName)
     }
 
     func returnEncoder(for swiftName: String) throws -> any NodeReturnEncoding {
-        guard let encoder = returnEncoders.first(where: { $0.swiftNames.contains(swiftName) }) else {
+        if let encoder = returnEncoders.first(where: { $0.swiftNames.contains(swiftName) }) {
+            return encoder
+        }
+        guard CodableNodeValueCodec.supports(swiftName) else {
             throw NodeFunctionError.unsupportedType(swiftName)
         }
-        return encoder
+        return CodableNodeValueCodec(swiftName: swiftName)
+    }
+}
+
+struct CodableNodeValueCodec: NodeArgumentDecoding, NodeReturnEncoding {
+    let swiftName: String
+    var swiftNames: Set<String> { [swiftName] }
+
+    static func supports(_ swiftName: String) -> Bool {
+        !swiftName.isEmpty
+            && swiftName != "Void"
+            && swiftName != "()"
+            && !swiftName.contains("->")
+    }
+
+    func argumentRead(index: Int) -> String {
+        let argument = "argument\(index)"
+        return """
+            guard let \(argument) = arguments[\(index)] else { return nil }
+            let \(argument)Value: \(swiftName)
+            do {
+                \(argument)Value = try NodeCodableBridge.decode(
+                    \(swiftName).self,
+                    from: \(argument),
+                    in: env
+                )
+            } catch {
+                return typeError("Argument \(index + 1) must be a valid \(swiftName) object")
+            }
+            """
+    }
+
+    func outputCreation(invocation: String) -> String {
+        """
+            let output = \(invocation)
+            do {
+                return try NodeCodableBridge.encode(output, in: env)
+            } catch {
+                return typeError("The return value must be a valid \(swiftName) object")
+            }
+            """
     }
 }
 

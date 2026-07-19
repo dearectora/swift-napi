@@ -55,6 +55,65 @@ import Testing
     #expect(generated.contains("export function greeting"))
 }
 
+@Test func discoversStructuresAndGeneratesTypeScriptInterfaces() throws {
+    let source = """
+        struct Address: Codable {
+            let city: String
+            let zip: Int32
+        }
+
+        public struct Person: Codable {
+            public let name: String
+            public let active: Bool
+            public let address: Address
+        }
+
+        @NodeFunction
+        public func normalize(person: Person) -> Person { person }
+        """
+
+    let generator = NodeModuleGenerator()
+    let structures = generator.structures(in: source)
+    let generated = try generator.generateTypeScriptModule(
+        sources: [source],
+        addonFileName: "People.node"
+    )
+
+    #expect(structures == [
+        NodeStructure(name: "Address", fields: [
+            NodeStructureField(name: "city", type: "String"),
+            NodeStructureField(name: "zip", type: "Int32")
+        ]),
+        NodeStructure(name: "Person", fields: [
+            NodeStructureField(name: "name", type: "String"),
+            NodeStructureField(name: "active", type: "Bool"),
+            NodeStructureField(name: "address", type: "Address")
+        ])
+    ])
+    #expect(generated.contains("export interface Address"))
+    #expect(generated.contains("city: string"))
+    #expect(generated.contains("zip: number"))
+    #expect(generated.contains("export interface Person"))
+    #expect(generated.contains("address: Address"))
+    #expect(generated.contains("normalize(person: Person): Person"))
+}
+
+@Test func ignoresUnreferencedStructuresWhenGeneratingTypeScript() throws {
+    let source = """
+        struct InternalState { let callback: () -> Void }
+        struct Payload: Codable { let value: String }
+        @NodeFunction func echo(payload: Payload) -> Payload { payload }
+        """
+
+    let generated = try NodeModuleGenerator().generateTypeScriptModule(
+        sources: [source],
+        addonFileName: "Example.node"
+    )
+
+    #expect(!generated.contains("interface InternalState"))
+    #expect(generated.contains("interface Payload"))
+}
+
 @Test func generatesNpmPackageManifest() throws {
     let generated = try NodeModuleGenerator().generatePackageJSON(
         packageName: "swift-greeting",

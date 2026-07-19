@@ -52,11 +52,26 @@ func generatesCreatorForBasicReturnType(type: String, api: String) throws {
 }
 
 @Test func rejectsUnsupportedTypes() throws {
-    let function = try FunctionDeclSyntax("func unsupported(date: Date) -> String { \"\" }")
+    let function = try FunctionDeclSyntax(
+        "func unsupported(transform: (Int) -> Int) -> String { \"\" }"
+    )
 
     #expect(throws: (any Error).self) {
         try NodeFunctionMacro.peers(for: function)
     }
+}
+
+@Test func generatesCodableStructureBridgeForArgumentsAndReturns() throws {
+    let function = try FunctionDeclSyntax(
+        "func update(profile: Profile) -> Profile { profile }"
+    )
+
+    let source = try generatedSource(for: function)
+
+    #expect(source.contains("NodeCodableBridge.decode"))
+    #expect(source.contains("Profile.self"))
+    #expect(source.contains("NodeCodableBridge.encode(output, in: env)"))
+    #expect(source.contains("update(profile: argument0Value)"))
 }
 
 @Test func rejectsVoidArguments() throws {
