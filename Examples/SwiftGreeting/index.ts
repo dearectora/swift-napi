@@ -5,7 +5,7 @@ type SwiftGreetingAddon = {
 };
 
 const require = createRequire(import.meta.url);
-const nativeAddon = require("./native/swift_greeting.node") as SwiftGreetingAddon;
+const nativeAddon = require("./dist/SwiftGreeting.node") as SwiftGreetingAddon;
 
 export function greeting(str: string): string {
     return nativeAddon.greeting(str);

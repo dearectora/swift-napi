@@ -1,3 +1,6 @@
+.DS_Store
 .build/
 native/
+dist/
 node_modules/
+Examples/**/Package.resolved
