@@ -19,12 +19,6 @@ let package = Package(
             dependencies: [
                 .product(name: "SwiftNAPI", package: "napi")
             ],
-            linkerSettings: [
-                .unsafeFlags(
-                    ["-Xlinker", "-undefined", "-Xlinker", "dynamic_lookup"],
-                    .when(platforms: [.macOS])
-                )
-            ],
             plugins: [
                 .plugin(name: "SwiftNAPIBuildPlugin", package: "napi")
             ]

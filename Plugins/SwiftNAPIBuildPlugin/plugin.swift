@@ -24,7 +24,7 @@ struct SwiftNAPIBuildPlugin: BuildToolPlugin {
             .buildCommand(
                 displayName: "Generating Node-API registry for \(target.name)",
                 executable: generator.url,
-                arguments: ["--output", output.path] + sources.map(\.path),
+                arguments: ["registry", "--output", output.path] + sources.map(\.path),
                 inputFiles: sources,
                 outputFiles: [output]
             )

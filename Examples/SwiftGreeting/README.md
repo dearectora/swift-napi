@@ -9,14 +9,8 @@ swift package --allow-writing-to-package-directory \
   build-node-addon --product SwiftGreeting
 ```
 
-Run the TypeScript smoke test with Node.js:
+Load the generated TypeScript module with Bun:
 
 ```sh
-node test.ts
-```
-
-Or with Bun:
-
-```sh
-bun test.ts
+bun -e 'import { greeting } from "./dist/index.ts"; console.log(greeting("Hello"))'
 ```

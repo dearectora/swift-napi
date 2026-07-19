@@ -62,7 +62,8 @@ let package = Package(
                         reason: "Write the packaged .node addon to the dist directory"
                     )
                 ]
-            )
+            ),
+            dependencies: ["SwiftNAPIGenerator"]
         ),
         .testTarget(
             name: "NodeAPIMacrosPluginTests",

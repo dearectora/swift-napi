@@ -15,14 +15,16 @@ import Testing
         public func sum(lhs: Int, rhs: Int) -> Int { lhs + rhs }
         """
 
-    #expect(NodeModuleGenerator().exports(in: source) == [
-        NodeExport(name: "greeting"),
-        NodeExport(name: "sum")
+    let exports = NodeModuleGenerator().exports(in: source)
+    #expect(exports.map(\.name) == ["greeting", "sum"])
+    #expect(exports[0].parameters == [
+        NodeExportParameter(name: "str", type: "String")
     ])
+    #expect(exports[1].returnType == "Int")
 }
 
 @Test func rendersSingleModuleRegistration() throws {
-    let generated = NodeModuleGenerator().render(exports: [
+    let generated = NodeModuleGenerator().renderRegistry(exports: [
         NodeExport(name: "greeting"),
         NodeExport(name: "sum")
     ])
@@ -31,6 +33,42 @@ import Testing
     #expect(generated.contains("__node_greeting"))
     #expect(generated.contains("__node_sum"))
     #expect(generated.contains("napi_set_named_property"))
+}
+
+@Test func generatesTypedTypeScriptModule() throws {
+    let source = """
+        @NodeFunction
+        func greeting(str: String, excited: Bool) -> String { str }
+
+        @NodeFunction
+        func notify(_ value: Int) { }
+        """
+
+    let generated = try NodeModuleGenerator().generateTypeScriptModule(
+        sources: [source],
+        addonFileName: "Example.node"
+    )
+
+    #expect(generated.contains("greeting(str: string, excited: boolean): string"))
+    #expect(generated.contains("notify(value: number): void"))
+    #expect(generated.contains("require(\"./Example.node\")"))
+    #expect(generated.contains("export function greeting"))
+}
+
+@Test func generatesNpmPackageManifest() throws {
+    let generated = try NodeModuleGenerator().generatePackageJSON(
+        packageName: "swift-greeting",
+        version: "1.2.3",
+        addonFileName: "SwiftGreeting.node"
+    )
+    let object = try #require(
+        JSONSerialization.jsonObject(with: Data(generated.utf8)) as? [String: Any]
+    )
+
+    #expect(object["name"] as? String == "swift-greeting")
+    #expect(object["version"] as? String == "1.2.3")
+    #expect(object["main"] as? String == "./index.ts")
+    #expect(object["files"] as? [String] == ["index.ts", "SwiftGreeting.node"])
 }
 
 @Test func rejectsDuplicateExportNames() {
